@@ -6,6 +6,8 @@ import org.catrobat.catroid.content.Script
 import org.catrobat.catroid.content.bricks.Brick
 import org.catrobat.catroid.formulaeditor.Formula
 import org.catrobat.catroid.utils.ActionThreadRegistry
+import org.catrobat.catroid.utils.compiler.CompilerSettings
+import org.catrobat.catroid.utils.compiler.ProjectCompiler
 
 class SpawnThreadAction : Action() {
     var scope: Scope? = null
@@ -21,9 +23,14 @@ class SpawnThreadAction : Action() {
         val rawId = threadIdFormula?.interpretString(currentScope) ?: "default_thread"
 
         val threadSequence = ScriptSequenceAction(currentScript)
-        for (brick in bricks) {
-            if (!brick.isCommentedOut) {
-                brick.addActionToSequence(currentScope.sprite, threadSequence)
+        if (CompilerSettings.isBytecodeExecutionEnabled()) {
+            val program = ProjectCompiler().compile(currentScript, bricks)
+            threadSequence.addAction(BytecodeVmAction(program, currentScope.sprite, threadSequence))
+        } else {
+            for (brick in bricks) {
+                if (!brick.isCommentedOut) {
+                    brick.addActionToSequence(currentScope.sprite, threadSequence)
+                }
             }
         }
 

@@ -28,6 +28,7 @@ import org.catrobat.catroid.content.Sprite
 import org.catrobat.catroid.content.UserVarsManager
 import org.catrobat.catroid.content.XmlHeader
 import org.catrobat.catroid.content.actions.AskSpeechAction
+import org.catrobat.catroid.content.actions.BytecodeVmAction
 import org.catrobat.catroid.content.actions.ScriptSequenceAction
 import org.catrobat.catroid.content.bricks.AddEditBrick
 import org.catrobat.catroid.content.bricks.AddItemToUserListBrick
@@ -53,6 +54,8 @@ import org.catrobat.catroid.stage.StageActivity
 import org.catrobat.catroid.ui.MainMenuActivity
 import org.catrobat.catroid.userbrick.UserDefinedBrickData
 import org.catrobat.catroid.utils.ErrorLog
+import org.catrobat.catroid.utils.compiler.CompilerSettings
+import org.catrobat.catroid.utils.compiler.ProjectCompiler
 import java.io.File
 import java.util.ArrayList 
 import kotlin.math.pow
@@ -3433,7 +3436,17 @@ class Interpreter(
 
                         
                         try {
-                            brickInstance.addActionToSequence(spriteInstance, sequenceInstance)
+                            if (CompilerSettings.isBytecodeExecutionEnabled()) {
+                                val program = ProjectCompiler().compile(
+                                    sequenceInstance.script,
+                                    listOf(brickInstance)
+                                )
+                                sequenceInstance.addAction(
+                                    BytecodeVmAction(program, spriteInstance, sequenceInstance)
+                                )
+                            } else {
+                                brickInstance.addActionToSequence(spriteInstance, sequenceInstance)
+                            }
                             return@defineNative LunoValue.Null
                         } catch (e: Exception) {
                             throw LunoRuntimeError(

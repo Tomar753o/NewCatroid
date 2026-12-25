@@ -25,6 +25,7 @@ package org.catrobat.catroid.content;
 import com.danvexteam.lunoscript_annotations.LunoClass;
 import com.thoughtworks.xstream.annotations.XStreamAsAttribute;
 
+import org.catrobat.catroid.content.actions.BytecodeVmAction;
 import org.catrobat.catroid.content.actions.ScriptSequenceAction;
 import org.catrobat.catroid.content.bricks.Brick;
 import org.catrobat.catroid.content.bricks.CompositeBrick;
@@ -34,6 +35,9 @@ import org.catrobat.catroid.content.bricks.ScriptBrick;
 import org.catrobat.catroid.content.bricks.UserDefinedBrick;
 import org.catrobat.catroid.content.eventids.EventId;
 import org.catrobat.catroid.formulaeditor.UserData;
+import org.catrobat.catroid.utils.compiler.CompiledProgram;
+import org.catrobat.catroid.utils.compiler.CompilerSettings;
+import org.catrobat.catroid.utils.compiler.ProjectCompiler;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -134,6 +138,12 @@ public abstract class Script implements Serializable, Cloneable {
 
     public void run(Sprite sprite, ScriptSequenceAction sequence) {
         if (commentedOut) {
+            return;
+        }
+
+        if (CompilerSettings.isBytecodeExecutionEnabled()) {
+            CompiledProgram program = new ProjectCompiler().compile(this);
+            sequence.addAction(new BytecodeVmAction(program, sprite, sequence));
             return;
         }
 
