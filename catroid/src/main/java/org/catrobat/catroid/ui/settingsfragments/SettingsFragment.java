@@ -59,6 +59,7 @@ import org.catrobat.catroid.ui.PluginsActivity;
 import org.catrobat.catroid.ui.recyclerview.dialog.AppStoreDialogFragment;
 import org.catrobat.catroid.ui.recyclerview.dialog.AppStoreDialogFragment.Companion.Extension;
 import org.catrobat.catroid.utils.SnackbarUtil;
+import org.catrobat.catroid.utils.compiler.CompilerSettings;
 import org.catrobat.catroid.utils.git.TokenManager;
 import org.json.JSONObject;
 
@@ -182,6 +183,7 @@ public class SettingsFragment extends PreferenceFragment {
 		setLanguage();
 
 		screen = getPreferenceScreen();
+		setupBytecodeExecutionPreference();
 
         PreferenceCategory additionsCategory = (PreferenceCategory) findPreference("category_additions");
 
@@ -404,6 +406,26 @@ public class SettingsFragment extends PreferenceFragment {
 				return true;
 			});
 		}
+	}
+
+	private void setupBytecodeExecutionPreference() {
+		CheckBoxPreference preference = (CheckBoxPreference) findPreference(
+				CompilerSettings.BYTE_CODE_EXECUTION_PREFERENCE_KEY);
+		Context context = getActivity();
+		if (preference == null || context == null) return;
+
+		boolean enabled = getSharedPreferences(context).getBoolean(
+				CompilerSettings.BYTE_CODE_EXECUTION_PREFERENCE_KEY, false);
+		preference.setChecked(enabled);
+		CompilerSettings.setBytecodeExecutionEnabled(enabled);
+		preference.setOnPreferenceChangeListener((ignored, newValue) -> {
+			boolean newEnabled = Boolean.TRUE.equals(newValue);
+			CompilerSettings.setBytecodeExecutionEnabled(newEnabled);
+			getSharedPreferences(context).edit()
+					.putBoolean(CompilerSettings.BYTE_CODE_EXECUTION_PREFERENCE_KEY, newEnabled)
+					.apply();
+			return true;
+		});
 	}
 
 	@Override

@@ -326,6 +326,12 @@
         android:summary="@string/pref_developer_mode_summary"
         android:title="@string/pref_developer_mode_title" />
 
+    <CheckBoxPreference
+        android:defaultValue="false"
+        android:key="setting_bytecode_execution_enabled"
+        android:summary="@string/pref_bytecode_execution_summary"
+        android:title="@string/pref_bytecode_execution_title" />
+
     <PreferenceScreen
         android:key="setting_kove_ai_screen"
         android:title="@string/pref_ai_settings_title"

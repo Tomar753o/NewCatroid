@@ -54,6 +54,7 @@ import org.catrobat.catroid.plugins.PluginEventBus;
 import org.catrobat.catroid.plugins.PluginExecutor;
 import org.catrobat.catroid.plugins.PluginOverlayManager;
 import org.catrobat.catroid.utils.FileMetaDataExtractor;
+import org.catrobat.catroid.utils.compiler.CompilerSettings;
 import org.catrobat.catroid.utils.ThemeEngine;
 import org.catrobat.catroid.utils.Utils;
 
@@ -92,6 +93,9 @@ public class CatroidApplication extends Application {
 		}
 
 		super.onCreate();
+
+		CompilerSettings.setBytecodeExecutionEnabled(
+				prefs.getBoolean(CompilerSettings.BYTE_CODE_EXECUTION_PREFERENCE_KEY, false));
 
         try {
             ClassLoader originalClassLoader = getClassLoader();

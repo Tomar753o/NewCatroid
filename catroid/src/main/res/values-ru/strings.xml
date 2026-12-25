@@ -1211,6 +1211,8 @@
     <string name="brick_instant">Выполнить моментально</string>
     <string name="pref_developer_mode_title">Режим разработчика</string>
     <string name="pref_developer_mode_summary">Включить экспериментальные функции только для разработчиков.</string>
+    <string name="pref_bytecode_execution_title">Компилятор байт-кода (экспериментальный)</string>
+    <string name="pref_bytecode_execution_summary">Выполнять скрипты экспериментальной VM на байт-коде вместо классических действий.</string>
     <string name="developer_mode_warning_title">Внимание</string>
     <string name="developer_mode_warning_message">Режим разработчика включает экспериментальные функции, которые могут вызвать нестабильность или сбои. Вы хотите продолжить?</string>
 

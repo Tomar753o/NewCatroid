@@ -1209,6 +1209,8 @@
     <string name="brick_instant">Execute instantly</string>
     <string name="pref_developer_mode_title">Developer Mode</string>
     <string name="pref_developer_mode_summary">Enable experimental and developer-only features.</string>
+    <string name="pref_bytecode_execution_title">Bytecode compiler (experimental)</string>
+    <string name="pref_bytecode_execution_summary">Run scripts with the experimental bytecode VM instead of classic actions.</string>
     <string name="developer_mode_warning_title">Warning</string>
     <string name="developer_mode_warning_message">Developer mode enables highly experimental features that may cause instability or crashes. Do you want to proceed?</string>
 
