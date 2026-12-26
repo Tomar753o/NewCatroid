@@ -1211,6 +1211,26 @@
     <string name="pref_developer_mode_summary">Enable experimental and developer-only features.</string>
     <string name="pref_bytecode_execution_title">Bytecode compiler (experimental)</string>
     <string name="pref_bytecode_execution_summary">Run scripts with the experimental bytecode VM instead of classic actions.</string>
+    <string name="pref_bytecode_compiler_xml_title">Compile / run XML project</string>
+    <string name="pref_bytecode_compiler_xml_summary">Choose code.xml or .catrobat and open the bytecode compiler.</string>
+    <string name="bytecode_compiler_title">Bytecode XML Compiler</string>
+    <string name="bytecode_compiler_initial">Choose a NewCatroid XML project or code.xml file.</string>
+    <string name="bytecode_compiler_instructions">Select code.xml or a .catrobat archive. Compilation shows the generated instructions. Run loads the project and opens the normal stage with security checks; bytecode execution is enabled only for that launch.</string>
+    <string name="bytecode_compiler_choose">Choose XML / .catrobat</string>
+    <string name="bytecode_compiler_compile">Compile XML</string>
+    <string name="bytecode_compiler_run">Run with bytecode VM</string>
+    <string name="bytecode_compiler_output_title">Bytecode</string>
+    <string name="bytecode_compiler_loading">Reading project…</string>
+    <string name="bytecode_compiler_loaded">Project loaded.</string>
+    <string name="bytecode_compiler_compiling">Compiling XML…</string>
+    <string name="bytecode_compiler_compiled">Compiled %1$d script(s).</string>
+    <string name="bytecode_compiler_no_scripts">No scripts found.</string>
+    <string name="bytecode_compiler_program_number">Program %1$d</string>
+    <string name="bytecode_compiler_loading_project">Loading project…</string>
+    <string name="bytecode_compiler_run_started">Project loaded. Starting stage…</string>
+    <string name="bytecode_compiler_load_error">Cannot load project: %1$s</string>
+    <string name="bytecode_compiler_compile_error">Compilation error: %1$s</string>
+    <string name="bytecode_compiler_run_error">Cannot run project: %1$s</string>
     <string name="developer_mode_warning_title">Warning</string>
     <string name="developer_mode_warning_message">Developer mode enables highly experimental features that may cause instability or crashes. Do you want to proceed?</string>
 

@@ -125,6 +125,13 @@
             <!--android:screenOrientation="portrait"-->
 
         <activity
+            android:name=".ui.BytecodeCompilerActivity"
+            android:exported="false"
+            android:label="@string/bytecode_compiler_title"
+            android:theme="@style/Catroid"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <activity
             android:name=".utils.SimpleTextEditorActivity"
             android:noHistory="true"
             android:configChanges="orientation|screenSize|keyboardHidden"/>

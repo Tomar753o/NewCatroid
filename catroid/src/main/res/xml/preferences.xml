@@ -332,6 +332,11 @@
         android:summary="@string/pref_bytecode_execution_summary"
         android:title="@string/pref_bytecode_execution_title" />
 
+    <Preference
+        android:key="setting_bytecode_compiler_xml"
+        android:summary="@string/pref_bytecode_compiler_xml_summary"
+        android:title="@string/pref_bytecode_compiler_xml_title" />
+
     <PreferenceScreen
         android:key="setting_kove_ai_screen"
         android:title="@string/pref_ai_settings_title"

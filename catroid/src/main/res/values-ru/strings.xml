@@ -1213,6 +1213,26 @@
     <string name="pref_developer_mode_summary">Включить экспериментальные функции только для разработчиков.</string>
     <string name="pref_bytecode_execution_title">Компилятор байт-кода (экспериментальный)</string>
     <string name="pref_bytecode_execution_summary">Выполнять скрипты экспериментальной VM на байт-коде вместо классических действий.</string>
+    <string name="pref_bytecode_compiler_xml_title">Компиляция и запуск XML-проекта</string>
+    <string name="pref_bytecode_compiler_xml_summary">Выберите code.xml или .catrobat и откройте компилятор байт-кода.</string>
+    <string name="bytecode_compiler_title">Компилятор XML байт-кода</string>
+    <string name="bytecode_compiler_initial">Выберите проект NewCatroid или файл code.xml.</string>
+    <string name="bytecode_compiler_instructions">Выберите code.xml или архив .catrobat. Компиляция покажет инструкции байт-кода. Запуск загрузит проект и откроет обычный экран выполнения с проверками безопасности; байт-кодовая VM включается только для этого запуска.</string>
+    <string name="bytecode_compiler_choose">Выбрать XML / .catrobat</string>
+    <string name="bytecode_compiler_compile">Скомпилировать XML</string>
+    <string name="bytecode_compiler_run">Запустить через VM байт-кода</string>
+    <string name="bytecode_compiler_output_title">Байт-код</string>
+    <string name="bytecode_compiler_loading">Чтение проекта…</string>
+    <string name="bytecode_compiler_loaded">Проект загружен.</string>
+    <string name="bytecode_compiler_compiling">Компиляция XML…</string>
+    <string name="bytecode_compiler_compiled">Скомпилировано скриптов: %1$d.</string>
+    <string name="bytecode_compiler_no_scripts">Скрипты не найдены.</string>
+    <string name="bytecode_compiler_program_number">Скрипт %1$d</string>
+    <string name="bytecode_compiler_loading_project">Загрузка проекта…</string>
+    <string name="bytecode_compiler_run_started">Проект загружен. Запуск сцены…</string>
+    <string name="bytecode_compiler_load_error">Не удалось загрузить проект: %1$s</string>
+    <string name="bytecode_compiler_compile_error">Ошибка компиляции: %1$s</string>
+    <string name="bytecode_compiler_run_error">Не удалось запустить проект: %1$s</string>
     <string name="developer_mode_warning_title">Внимание</string>
     <string name="developer_mode_warning_message">Режим разработчика включает экспериментальные функции, которые могут вызвать нестабильность или сбои. Вы хотите продолжить?</string>
 

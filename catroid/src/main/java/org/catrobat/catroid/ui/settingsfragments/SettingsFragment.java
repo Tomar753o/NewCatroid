@@ -54,6 +54,7 @@ import org.catrobat.catroid.formulaeditor.SensorHandler;
 import org.catrobat.catroid.ide.IdeActivity;
 import org.catrobat.catroid.ide.IdeDashboardActivity;
 import org.catrobat.catroid.sync.ProjectsCategoriesSync;
+import org.catrobat.catroid.ui.BytecodeCompilerActivity;
 import org.catrobat.catroid.ui.MainMenuActivity;
 import org.catrobat.catroid.ui.PluginsActivity;
 import org.catrobat.catroid.ui.recyclerview.dialog.AppStoreDialogFragment;
@@ -184,6 +185,7 @@ public class SettingsFragment extends PreferenceFragment {
 
 		screen = getPreferenceScreen();
 		setupBytecodeExecutionPreference();
+		setupBytecodeCompilerPreference();
 
         PreferenceCategory additionsCategory = (PreferenceCategory) findPreference("category_additions");
 
@@ -424,6 +426,17 @@ public class SettingsFragment extends PreferenceFragment {
 			getSharedPreferences(context).edit()
 					.putBoolean(CompilerSettings.BYTE_CODE_EXECUTION_PREFERENCE_KEY, newEnabled)
 					.apply();
+			return true;
+		});
+	}
+
+	private void setupBytecodeCompilerPreference() {
+		Context context = getActivity();
+		Preference preference = findPreference("setting_bytecode_compiler_xml");
+		if (preference == null || context == null) return;
+
+		preference.setOnPreferenceClickListener(ignored -> {
+			startActivity(new Intent(context, BytecodeCompilerActivity.class));
 			return true;
 		});
 	}

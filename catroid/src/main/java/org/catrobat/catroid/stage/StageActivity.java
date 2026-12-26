@@ -129,6 +129,7 @@ import org.catrobat.catroid.utils.Resolution;
 import org.catrobat.catroid.utils.ScreenValueHandler;
 import org.catrobat.catroid.utils.ToastUtil;
 import org.catrobat.catroid.utils.VibrationManager;
+import org.catrobat.catroid.utils.compiler.CompilerSettings;
 import org.catrobat.catroid.virtualmachine.VirtualMachineManager;
 
 import java.io.File;
@@ -170,6 +171,8 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 	public static final int REQUEST_START_STAGE = 101;
 
 	public static final String EXTRA_PROJECT_PATH = "EXTRA_PROJECT_PATH";
+	/** Optional launch-scoped bytecode execution override used by the XML compiler UI. */
+	public static final String EXTRA_BYTECODE_EXECUTION = "EXTRA_BYTECODE_EXECUTION";
 
 	private static final List<IntentListener> intentListeners2 = new ArrayList<>();
 
@@ -200,6 +203,9 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 	public static Random randomGenerator = new Random();
 
 	AndroidApplicationConfiguration configuration = null;
+
+	private boolean bytecodeExecutionSession;
+	private boolean previousBytecodeExecutionEnabled;
 
 	public StageResourceHolder stageResourceHolder;
 
@@ -268,6 +274,13 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
+		if (getIntent().hasExtra(EXTRA_BYTECODE_EXECUTION)) {
+			previousBytecodeExecutionEnabled = CompilerSettings.isBytecodeExecutionEnabled();
+			bytecodeExecutionSession = true;
+			CompilerSettings.setBytecodeExecutionEnabled(
+					getIntent().getBooleanExtra(EXTRA_BYTECODE_EXECUTION, false));
+		}
+
 		if (getIntent().hasExtra(EXTRA_PROJECT_PATH)) {
 			String projectPath = getIntent().getStringExtra(EXTRA_PROJECT_PATH);
 			File projectDir = new File(projectPath);
@@ -1672,18 +1685,25 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 
 	@Override
 	protected void onDestroy() {
-		super.onDestroy();
+		try {
+			super.onDestroy();
 
-		if (NativeBridge.INSTANCE.isWorking()) NativeBridge.INSTANCE.cleanupAllInstances();
+			if (NativeBridge.INSTANCE.isWorking()) NativeBridge.INSTANCE.cleanupAllInstances();
 
 
-		if (ProjectManager.getInstance().getCurrentProject() != null) {
-			StageLifeCycleController.stageDestroy(this);
+			if (ProjectManager.getInstance().getCurrentProject() != null) {
+				StageLifeCycleController.stageDestroy(this);
+			}
+
+			org.catrobat.catroid.utils.OverlayViewManager.removeAllOverlays();
+
+			RunJSAction.Companion.destroyWebView();
+		} finally {
+			if (bytecodeExecutionSession) {
+				CompilerSettings.setBytecodeExecutionEnabled(previousBytecodeExecutionEnabled);
+				bytecodeExecutionSession = false;
+			}
 		}
-
-        org.catrobat.catroid.utils.OverlayViewManager.removeAllOverlays();
-
-		RunJSAction.Companion.destroyWebView();
 	}
 
 	AndroidGraphics getGdxGraphics() {
@@ -2170,6 +2190,20 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 	private static final String PREFS_KEY_SUPPRESS_WARNING = "suppress_security_warning_new";
 
 	public static void handlePlayButton(ProjectManager projectManager, final Activity activity) {
+		handlePlayButton(projectManager, activity, null);
+	}
+
+	/**
+	 * Runs through the normal security and scene flow with an optional bytecode execution override.
+	 * The override is carried by the stage Intent and is restored when that stage is destroyed.
+	 */
+	public static void handlePlayButton(ProjectManager projectManager, final Activity activity,
+			boolean bytecodeExecution) {
+		handlePlayButton(projectManager, activity, Boolean.valueOf(bytecodeExecution));
+	}
+
+	private static void handlePlayButton(ProjectManager projectManager, final Activity activity,
+			Boolean bytecodeExecution) {
 		Project project = projectManager.getCurrentProject();
 
 
@@ -2181,14 +2215,15 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 
 
 		if (isDangerous && !shouldSuppressWarning) {
-			showSecurityWarningDialog(projectManager, activity);
+			showSecurityWarningDialog(projectManager, activity, bytecodeExecution);
 		} else {
 
-			launchProject(projectManager, activity);
+			launchProject(projectManager, activity, bytecodeExecution);
 		}
 	}
 
-	private static void showSecurityWarningDialog(ProjectManager projectManager, Activity activity) {
+	private static void showSecurityWarningDialog(ProjectManager projectManager, Activity activity,
+			Boolean bytecodeExecution) {
 		new AlertDialog.Builder(activity)
 				.setTitle(R.string.stage_warning_title)
 				.setMessage(R.string.stage_warning_msg)
@@ -2198,7 +2233,7 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 
 				.setPositiveButton(R.string.stage_run, (dialog, which) -> {
 					dialog.dismiss();
-					launchProject(projectManager, activity);
+					launchProject(projectManager, activity, bytecodeExecution);
 				})
 
 
@@ -2215,12 +2250,13 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 					editor.apply();
 
 					dialog.dismiss();
-					launchProject(projectManager, activity);
+					launchProject(projectManager, activity, bytecodeExecution);
 				})
 				.show();
 	}
 
-	private static void launchProject(ProjectManager projectManager, final Activity activity) {
+	private static void launchProject(ProjectManager projectManager, final Activity activity,
+			Boolean bytecodeExecution) {
 		Project project = projectManager.getCurrentProject();
 		if (project == null) return;
 
@@ -2235,10 +2271,11 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 					if (currentScene.getName().equals(defaultScene.getName())) {
 						projectManager.setCurrentlyPlayingScene(defaultScene);
 						projectManager.setStartScene(defaultScene);
-						startStageActivity(activity);
+						startStageActivity(activity, bytecodeExecution);
 					} else {
 						new PlaySceneDialog.Builder(activity)
-								.setPositiveButton(R.string.play, (dialog, which) -> startStageActivity(activity))
+								.setPositiveButton(R.string.play,
+										(dialog, which) -> startStageActivity(activity, bytecodeExecution))
 								.create()
 								.show();
 					}
@@ -2267,7 +2304,7 @@ public class StageActivity extends AndroidApplication implements ContextProvider
         alertDialog.show();
     }
 
-	private static void startStageActivity(Activity activity) {
+	private static void startStageActivity(Activity activity, Boolean bytecodeExecution) {
         boolean isFreeStageEnabled = PreferenceManager.getDefaultSharedPreferences(activity)
                 .getBoolean("pref_workspace_stage", false);
 
@@ -2276,6 +2313,9 @@ public class StageActivity extends AndroidApplication implements ContextProvider
             intent = new Intent(activity, StageWorkspaceActivity.class);
         } else {
             intent = new Intent(activity, StageActivity.class);
+        }
+        if (bytecodeExecution != null) {
+            intent.putExtra(EXTRA_BYTECODE_EXECUTION, bytecodeExecution.booleanValue());
         }
         activity.startActivityForResult(intent, StageActivity.REQUEST_START_STAGE);
 	}
