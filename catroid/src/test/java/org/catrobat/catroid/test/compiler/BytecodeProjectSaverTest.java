@@ -41,8 +41,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 public class BytecodeProjectSaverTest {
     private File temporaryDirectory;
@@ -58,10 +58,11 @@ public class BytecodeProjectSaverTest {
     }
 
     @Test
-    public void savesBytecodeAndResourcesWithoutCodeXml() throws Exception {
+    public void savesImportableProjectWithBytecodeAndResources() throws Exception {
         File project = new File(temporaryDirectory, "project");
         assertTrue(project.mkdirs());
-        write(new File(project, "code.xml"), "<project/>");
+        String projectXml = "<program><header><programName>test</programName></header></program>";
+        write(new File(project, "code.xml"), projectXml);
         write(new File(project, "bytecode.txt"), "stale bytecode");
 
         File images = new File(project, "images");
@@ -74,17 +75,26 @@ public class BytecodeProjectSaverTest {
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         BytecodeProjectSaver.save(project, "0: HALT\n", output);
-        Map<String, byte[]> entries = readZip(output.toByteArray());
+        byte[] archive = output.toByteArray();
+        Map<String, byte[]> entries = readZip(archive);
 
+        assertEquals(projectXml, text(entries.get("code.xml")));
         assertEquals("0: HALT\n", text(entries.get(BytecodeProjectSaver.BYTECODE_FILE_NAME)));
         assertEquals("look resource", text(entries.get("images/look.txt")));
         assertEquals("sound resource", text(entries.get("sounds/sound.txt")));
         assertTrue(entries.containsKey("empty/"));
-        assertFalse(entries.containsKey("code.xml"));
+
+        // The same archive must be accepted by the existing project loader.
+        File importedDirectory = new File(temporaryDirectory, "imported");
+        BytecodeXmlProjectLoader.SelectedProject imported = BytecodeXmlProjectLoader.load(
+                new ByteArrayInputStream(archive), importedDirectory);
+        assertEquals(projectXml, imported.getXml());
+        assertTrue(new File(importedDirectory, "images/look.txt").isFile());
+        assertTrue(new File(importedDirectory, "sounds/sound.txt").isFile());
     }
 
     @Test
-    public void keepsNestedCodeXmlAsAResource() throws Exception {
+    public void keepsRootAndNestedCodeXml() throws Exception {
         File project = new File(temporaryDirectory, "project");
         File scene = new File(project, "scene");
         assertTrue(scene.mkdirs());
@@ -95,24 +105,24 @@ public class BytecodeProjectSaverTest {
         BytecodeProjectSaver.save(project, "bytecode", output);
         Map<String, byte[]> entries = readZip(output.toByteArray());
 
-        assertFalse(entries.containsKey("code.xml"));
+        assertEquals("root project", text(entries.get("code.xml")));
         assertEquals("nested resource", text(entries.get("scene/code.xml")));
     }
 
     @Test
-    public void savesResourcesWhenRootCodeXmlIsMissing() throws Exception {
+    public void rejectsProjectWithoutRootCodeXml() throws Exception {
         File project = new File(temporaryDirectory, "project");
         File images = new File(project, "images");
         assertTrue(images.mkdirs());
-        write(new File(images, "look.txt"), "resource without bytecode source");
+        write(new File(images, "look.txt"), "resource");
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        BytecodeProjectSaver.save(project, "", output);
-        Map<String, byte[]> entries = readZip(output.toByteArray());
-
-        assertEquals("", text(entries.get(BytecodeProjectSaver.BYTECODE_FILE_NAME)));
-        assertEquals("resource without bytecode source", text(entries.get("images/look.txt")));
-        assertFalse(entries.containsKey("code.xml"));
+        try {
+            BytecodeProjectSaver.save(project, "", output);
+            fail("A project without root code.xml must not be exported as an importable project");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("code.xml"));
+        }
     }
 
     private static void write(File file, String value) throws IOException {

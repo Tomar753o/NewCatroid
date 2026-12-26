@@ -55,7 +55,7 @@ public class BytecodeCompilerActivity extends AppCompatActivity {
     private static final int REQUEST_OPEN_PROJECT = 1001;
     private static final int REQUEST_SAVE_PROJECT = 1002;
     private static final String PROJECT_CACHE_NAME = "bytecode_xml_project";
-    private static final String COMPILED_FILE_NAME = "compiled-bytecode.zip";
+    private static final String COMPILED_FILE_NAME = "compiled-project.catrobat";
 
     private Button chooseButton;
     private Button compileButton;
@@ -123,7 +123,8 @@ public class BytecodeCompilerActivity extends AppCompatActivity {
 
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/zip");
+        // .catrobat is a ZIP container with a project-specific extension.
+        intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_TITLE, COMPILED_FILE_NAME);
         try {
             startActivityForResult(intent, REQUEST_SAVE_PROJECT);
