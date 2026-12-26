@@ -1217,10 +1217,14 @@
     <string name="pref_bytecode_compiler_xml_summary">Выберите code.xml или .catrobat и откройте компилятор байт-кода.</string>
     <string name="bytecode_compiler_title">Компилятор XML байт-кода</string>
     <string name="bytecode_compiler_initial">Выберите проект NewCatroid или файл code.xml.</string>
-    <string name="bytecode_compiler_instructions">Выберите code.xml или архив .catrobat. Компиляция покажет инструкции байт-кода. Запуск загрузит проект и откроет обычный экран выполнения с проверками безопасности; байт-кодовая VM включается только для этого запуска.</string>
+    <string name="bytecode_compiler_instructions">Выберите code.xml или архив .catrobat. Компиляция покажет инструкции байт-кода. Кнопка «Сохранить» создаёт ZIP с bytecode.txt и ресурсами проекта. Запуск загрузит проект и откроет обычный экран выполнения с проверками безопасности; байт-кодовая VM включается только для этого запуска.</string>
     <string name="bytecode_compiler_choose">Выбрать XML / .catrobat</string>
     <string name="bytecode_compiler_compile">Скомпилировать XML</string>
     <string name="bytecode_compiler_run">Запустить через VM байт-кода</string>
+    <string name="bytecode_compiler_save">Сохранить скомпилированный проект</string>
+    <string name="bytecode_compiler_saving">Сохранение скомпилированного проекта…</string>
+    <string name="bytecode_compiler_saved">Скомпилированный проект сохранён.</string>
+    <string name="bytecode_compiler_save_error">Не удалось сохранить проект: %1$s</string>
     <string name="bytecode_compiler_output_title">Байт-код</string>
     <string name="bytecode_compiler_loading">Чтение проекта…</string>
     <string name="bytecode_compiler_loaded">Проект загружен.</string>

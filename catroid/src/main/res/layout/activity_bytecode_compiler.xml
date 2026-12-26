@@ -48,6 +48,14 @@
                 android:text="@string/bytecode_compiler_compile" />
 
             <Button
+                android:id="@+id/bytecode_compiler_save"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:enabled="false"
+                android:text="@string/bytecode_compiler_save" />
+
+            <Button
                 android:id="@+id/bytecode_compiler_run"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

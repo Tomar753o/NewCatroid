@@ -1215,10 +1215,14 @@
     <string name="pref_bytecode_compiler_xml_summary">Choose code.xml or .catrobat and open the bytecode compiler.</string>
     <string name="bytecode_compiler_title">Bytecode XML Compiler</string>
     <string name="bytecode_compiler_initial">Choose a NewCatroid XML project or code.xml file.</string>
-    <string name="bytecode_compiler_instructions">Select code.xml or a .catrobat archive. Compilation shows the generated instructions. Run loads the project and opens the normal stage with security checks; bytecode execution is enabled only for that launch.</string>
+    <string name="bytecode_compiler_instructions">Select code.xml or a .catrobat archive. Compilation shows the generated instructions. Save creates a ZIP with bytecode.txt and the project resources. Run loads the project and opens the normal stage with security checks; bytecode execution is enabled only for that launch.</string>
     <string name="bytecode_compiler_choose">Choose XML / .catrobat</string>
     <string name="bytecode_compiler_compile">Compile XML</string>
     <string name="bytecode_compiler_run">Run with bytecode VM</string>
+    <string name="bytecode_compiler_save">Save compiled project</string>
+    <string name="bytecode_compiler_saving">Saving compiled project…</string>
+    <string name="bytecode_compiler_saved">Compiled project saved.</string>
+    <string name="bytecode_compiler_save_error">Cannot save project: %1$s</string>
     <string name="bytecode_compiler_output_title">Bytecode</string>
     <string name="bytecode_compiler_loading">Reading project…</string>
     <string name="bytecode_compiler_loaded">Project loaded.</string>

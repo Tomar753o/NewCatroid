@@ -37,6 +37,7 @@ import androidx.appcompat.widget.Toolbar;
 import org.catrobat.catroid.ProjectManager;
 import org.catrobat.catroid.R;
 import org.catrobat.catroid.stage.StageActivity;
+import org.catrobat.catroid.utils.compiler.BytecodeProjectSaver;
 import org.catrobat.catroid.utils.compiler.BytecodeXmlProjectLoader;
 import org.catrobat.catroid.utils.compiler.CompiledProgram;
 import org.catrobat.catroid.utils.compiler.ProjectCompiler;
@@ -44,6 +45,7 @@ import org.catrobat.catroid.utils.compiler.ProjectCompiler;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -51,10 +53,13 @@ import java.util.UUID;
 /** A small on-device UI for compiling and running a NewCatroid XML project. */
 public class BytecodeCompilerActivity extends AppCompatActivity {
     private static final int REQUEST_OPEN_PROJECT = 1001;
+    private static final int REQUEST_SAVE_PROJECT = 1002;
     private static final String PROJECT_CACHE_NAME = "bytecode_xml_project";
+    private static final String COMPILED_FILE_NAME = "compiled-bytecode.zip";
 
     private Button chooseButton;
     private Button compileButton;
+    private Button saveButton;
     private Button runButton;
     private TextView statusView;
     private TextView outputView;
@@ -62,6 +67,7 @@ public class BytecodeCompilerActivity extends AppCompatActivity {
 
     private File projectDirectory;
     private String xml;
+    private String bytecodeText = "";
     private boolean compiled;
     private boolean busy;
     private List<CompiledProgram> programs = Collections.emptyList();
@@ -80,6 +86,7 @@ public class BytecodeCompilerActivity extends AppCompatActivity {
 
         chooseButton = findViewById(R.id.bytecode_compiler_choose);
         compileButton = findViewById(R.id.bytecode_compiler_compile);
+        saveButton = findViewById(R.id.bytecode_compiler_save);
         runButton = findViewById(R.id.bytecode_compiler_run);
         statusView = findViewById(R.id.bytecode_compiler_status);
         outputView = findViewById(R.id.bytecode_compiler_output);
@@ -87,6 +94,7 @@ public class BytecodeCompilerActivity extends AppCompatActivity {
 
         chooseButton.setOnClickListener(view -> openFilePicker());
         compileButton.setOnClickListener(view -> compileSelectedXml());
+        saveButton.setOnClickListener(view -> openSaveFilePicker());
         runButton.setOnClickListener(view -> runProject());
         updateButtons();
     }
@@ -108,12 +116,31 @@ public class BytecodeCompilerActivity extends AppCompatActivity {
         }
     }
 
+    private void openSaveFilePicker() {
+        if (busy || !compiled || projectDirectory == null) {
+            return;
+        }
+
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/zip");
+        intent.putExtra(Intent.EXTRA_TITLE, COMPILED_FILE_NAME);
+        try {
+            startActivityForResult(intent, REQUEST_SAVE_PROJECT);
+        } catch (final Exception error) {
+            showError(R.string.bytecode_compiler_save_error, error);
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQUEST_OPEN_PROJECT && resultCode == Activity.RESULT_OK
                 && data != null && data.getData() != null) {
             loadSelectedProject(data.getData());
+        } else if (requestCode == REQUEST_SAVE_PROJECT && resultCode == Activity.RESULT_OK
+                && data != null && data.getData() != null) {
+            saveCompiledProject(data.getData());
         }
     }
 
@@ -124,6 +151,7 @@ public class BytecodeCompilerActivity extends AppCompatActivity {
 
         projectDirectory = null;
         xml = null;
+        bytecodeText = "";
         compiled = false;
         programs = Collections.emptyList();
         outputView.setText("");
@@ -171,6 +199,7 @@ public class BytecodeCompilerActivity extends AppCompatActivity {
         }
 
         final String sourceXml = xml;
+        bytecodeText = "";
         compiled = false;
         programs = Collections.emptyList();
         outputView.setText("");
@@ -186,6 +215,7 @@ public class BytecodeCompilerActivity extends AppCompatActivity {
                         return;
                     }
                     programs = result;
+                    bytecodeText = formattedOutput;
                     compiled = true;
                     outputView.setText(formattedOutput);
                     statusView.setText(getString(R.string.bytecode_compiler_compiled, result.size()));
@@ -211,6 +241,36 @@ public class BytecodeCompilerActivity extends AppCompatActivity {
                     .append(result.get(i).disassemble());
         }
         return builder.toString();
+    }
+
+    private void saveCompiledProject(Uri uri) {
+        if (busy || !compiled || projectDirectory == null) {
+            return;
+        }
+
+        final File directory = projectDirectory;
+        final String bytecode = bytecodeText;
+        setBusy(true);
+        statusView.setText(R.string.bytecode_compiler_saving);
+        new Thread(() -> {
+            try {
+                OutputStream output = getContentResolver().openOutputStream(uri);
+                if (output == null) {
+                    throw new IOException("Cannot open output file");
+                }
+                // The saver closes the stream after it finishes the ZIP central directory.
+                BytecodeProjectSaver.save(directory, bytecode, output);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    statusView.setText(R.string.bytecode_compiler_saved);
+                    setBusy(false);
+                });
+            } catch (final Exception error) {
+                showError(R.string.bytecode_compiler_save_error, error);
+            }
+        }).start();
     }
 
     private void runProject() {
@@ -256,6 +316,7 @@ public class BytecodeCompilerActivity extends AppCompatActivity {
     private void updateButtons() {
         chooseButton.setEnabled(!busy);
         compileButton.setEnabled(!busy && xml != null);
+        saveButton.setEnabled(!busy && compiled && projectDirectory != null);
         runButton.setEnabled(!busy && compiled && projectDirectory != null);
     }
 
