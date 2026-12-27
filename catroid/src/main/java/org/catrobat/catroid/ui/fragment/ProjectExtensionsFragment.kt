@@ -29,7 +29,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.switchmaterial.SwitchMaterial
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.catrobat.catroid.ProjectManager
@@ -136,13 +138,15 @@ class ProjectExtensionsFragment : Fragment() {
 
     private fun compileExtension(manifest: ExtensionManifest) {
         val project = projectManager.currentProject ?: return
-        val progress = ProgressDialog(requireContext()).apply {
+        val compileContext = requireContext()
+        val progress = ProgressDialog(compileContext).apply {
             setMessage(getString(R.string.extensions_compiling))
             setCancelable(false)
             show()
         }
 
-        lifecycleScope.launch(Dispatchers.IO) {
+        var compileJob: Job? = null
+        compileJob = lifecycleScope.launch(Dispatchers.IO) {
             for (dep in manifest.mavenDependencies) {
                 withContext(Dispatchers.Main) { progress.setMessage("Скачивание $dep...") }
                 org.catrobat.catroid.ide.DependencyManager.downloadLibraryRecursive(
@@ -163,35 +167,43 @@ class ProjectExtensionsFragment : Fragment() {
                     lifecycleScope.launch(Dispatchers.Main) {
                         if (progress.isShowing) progress.setMessage(message)
                     }
-                }
+                },
+                shouldCancel = { compileJob?.isActive != true }
             )
 
-            withContext(Dispatchers.Main) {
-                progress.dismiss()
-                when (result) {
-                    is ExtensionCompiler.CompilationResult.Success -> {
-                        ToastUtil.showSuccess(requireContext(), getString(R.string.extensions_compile_success))
-                        refreshList()
-                    }
-                    is ExtensionCompiler.CompilationResult.Error -> {
-                        val errorLog = result.message
-                        val scrollView = ScrollView(requireContext()).apply { setPadding(32, 20, 32, 20) }
-                        val tvError = TextView(requireContext()).apply {
-                            text = errorLog
-                            setTextIsSelectable(true)
-                            typeface = Typeface.MONOSPACE
-                            textSize = 12f
-                            setTextColor(Color.parseColor("#FF5252"))
+            try {
+                withContext(Dispatchers.Main) {
+                    progress.dismiss()
+                    when (result) {
+                        is ExtensionCompiler.CompilationResult.Success -> {
+                            ToastUtil.showSuccess(requireContext(), getString(R.string.extensions_compile_success))
+                            refreshList()
                         }
-                        scrollView.addView(tvError)
+                        is ExtensionCompiler.CompilationResult.Error -> {
+                            val errorLog = result.message
+                            val scrollView = ScrollView(requireContext()).apply { setPadding(32, 20, 32, 20) }
+                            val tvError = TextView(requireContext()).apply {
+                                text = errorLog
+                                setTextIsSelectable(true)
+                                typeface = Typeface.MONOSPACE
+                                textSize = 12f
+                                setTextColor(Color.parseColor("#FF5252"))
+                            }
+                            scrollView.addView(tvError)
 
-                        AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
-                            .setTitle("Ошибка компиляции (${manifest.id})")
-                            .setView(scrollView)
-                            .setPositiveButton("OK", null)
-                            .show()
+                            AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
+                                .setTitle("Ошибка компиляции (${manifest.id})")
+                                .setView(scrollView)
+                                .setPositiveButton("OK", null)
+                                .show()
+                        }
                     }
                 }
+            } catch (e: CancellationException) {
+                if (result is ExtensionCompiler.CompilationResult.Success) {
+                    ExtensionManager.loadAllExtensions(compileContext, project.directory.absolutePath)
+                }
+                throw e
             }
         }
     }

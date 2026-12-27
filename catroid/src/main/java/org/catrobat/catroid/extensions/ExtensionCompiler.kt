@@ -56,6 +56,15 @@ object ExtensionCompiler {
             return CompilationResult.Error(err)
         }
 
+        try {
+            bridgeSnapshot = bridgeFile.readText()
+            manifestSnapshot = if (manifestFile.isFile) manifestFile.readText() else null
+        } catch (e: Exception) {
+            val errorDetails = e.message ?: e.toString()
+            Log.e(TAG, "Ошибка компиляции: $errorDetails", e)
+            return CompilationResult.Error(errorDetails)
+        }
+
         val targetSdk = try {
             val config = IdeProjectManager.loadConfig(projectPath)
             config.targetSdk
@@ -67,7 +76,11 @@ object ExtensionCompiler {
 
         if (!SdkManager.isPlatformInstalled(context, targetSdk)) {
             var downloadError: String? = null
-            val downloaded = SdkManager.downloadPlatform(context, targetSdk) { message, status ->
+            val downloaded = SdkManager.downloadPlatform(
+                context,
+                targetSdk,
+                shouldCancel = shouldCancel
+            ) { message, status ->
                 onSdkProgress(message)
                 if (status is DownloadStatus.Error) {
                     downloadError = status.message
@@ -75,6 +88,12 @@ object ExtensionCompiler {
             }
             bootJar = IdeSettings.getAndroidJar(context, targetSdk)
             if (!downloaded || !SdkManager.isPlatformInstalled(context, targetSdk)) {
+                if (shouldCancel()) {
+                    return CompilationResult.Error(
+                        "Компиляция отменена",
+                        FailureType.CANCELLED
+                    )
+                }
                 val detail = downloadError ?: context.getString(R.string.sdk_api_not_found, targetSdk)
                 val error = context.getString(R.string.se_sdk_download_failed, targetSdk, detail)
                 Log.e(TAG, error)
@@ -98,8 +117,6 @@ object ExtensionCompiler {
         val classesDir = File(context.codeCacheDir, "ecj_ext_${extensionId}_${System.currentTimeMillis()}").apply { mkdirs() }
 
         try {
-            bridgeSnapshot = bridgeFile.readText()
-            manifestSnapshot = if (manifestFile.isFile) manifestFile.readText() else null
             Log.i(TAG, "Запуск ECJ с полным Catroid & LibGDX classpath...")
             val classBytesMap = AndroidECJ.compileDirectory(srcDir, allEcjClasspath, bootJar, stubsJar)
 
@@ -138,16 +155,21 @@ object ExtensionCompiler {
             var cancelled = false
             var publishFailed = false
             synchronized(publicationLockFor(extDir)) {
-                if (shouldCancel() ||
-                    (bridgeSnapshot != null && (!bridgeFile.isFile || bridgeFile.readText() != bridgeSnapshot)) ||
-                    manifestSnapshot != manifestFile.takeIf { it.isFile }?.readText()
-                ) {
+                val isStale = {
+                    shouldCancel() ||
+                        (bridgeSnapshot != null && (!bridgeFile.isFile || bridgeFile.readText() != bridgeSnapshot)) ||
+                        manifestSnapshot != manifestFile.takeIf { it.isFile }?.readText()
+                }
+                if (isStale()) {
                     publishTemp.delete()
                     cancelled = true
                 } else {
                     publishTemp.delete()
                     generatedDex.copyTo(publishTemp, overwrite = true)
-                    if (!publishTemp.renameTo(dexOutFile)) {
+                    if (isStale()) {
+                        publishTemp.delete()
+                        cancelled = true
+                    } else if (!publishTemp.renameTo(dexOutFile)) {
                         publishTemp.delete()
                         publishFailed = true
                     } else {

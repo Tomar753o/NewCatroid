@@ -146,6 +146,7 @@ object ExtensionAiDialog {
                 var promptToSend = userPrompt
                 var attempt = 0
                 var isCompiled = false
+                var workingManifest = manifest
 
                 while (attempt < 2 && !isCompiled) {
                     attempt++
@@ -165,7 +166,7 @@ object ExtensionAiDialog {
                         tvStatus.text = context.getString(R.string.ai_extension_status_merging)
 
                         val (updatedManifest, updatedBridge) = ExtensionAiMerger.applyDelta(
-                            manifest, currentBridgeCode, aiResponseText
+                            deepCopyManifest(workingManifest), currentBridgeCode, aiResponseText
                         )
 
                         if (aiJob?.isActive != true) {
@@ -208,6 +209,16 @@ object ExtensionAiDialog {
                             is ExtensionCompiler.CompilationResult.Success -> {
                                 isCompiled = true
                                 publishedSuccessfully.set(true)
+                                manifest.name = updatedManifest.name
+                                manifest.color = updatedManifest.color
+                                manifest.icon = updatedManifest.icon
+                                manifest.recursiveDependencies = updatedManifest.recursiveDependencies
+                                manifest.mavenDependencies.clear()
+                                manifest.mavenDependencies.addAll(updatedManifest.mavenDependencies)
+                                manifest.bricks.clear()
+                                manifest.bricks.addAll(updatedManifest.bricks)
+                                manifest.formulas.clear()
+                                manifest.formulas.addAll(updatedManifest.formulas)
                                 ToastUtil.showSuccess(context, context.getString(R.string.ai_extension_status_success))
                                 ExtensionManager.loadAllExtensions(context, projectDir.absolutePath)
                                 dialog.dismiss()
@@ -242,6 +253,7 @@ object ExtensionAiDialog {
                                     Исправь ошибку в Bridge.java и верни блок SEARCH/REPLACE или исправленный код.
                                     """.trimIndent()
                                     currentBridgeCode = updatedBridge
+                                    workingManifest = updatedManifest
                                     systemPrompt = ExtensionAiMerger.buildSystemPrompt(updatedManifest, currentBridgeCode)
                                 } else {
                                     restoreOriginalFiles()
@@ -277,6 +289,13 @@ object ExtensionAiDialog {
 
         dialog.show()
     }
+
+    private fun deepCopyManifest(manifest: ExtensionManifest): ExtensionManifest =
+        manifest.copy(
+            mavenDependencies = manifest.mavenDependencies.toMutableList(),
+            bricks = manifest.bricks.toMutableList(),
+            formulas = manifest.formulas.toMutableList()
+        )
 
     private fun ExtensionManifest.toJsonString(): String {
         val tempFile = File.createTempFile("temp_manifest", ".json")

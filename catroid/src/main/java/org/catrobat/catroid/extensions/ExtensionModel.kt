@@ -150,6 +150,10 @@ data class ExtensionManifest(
             if (!file.exists()) return null
             return try {
                 val json = JSONObject(file.readText())
+                val extensionId = json.optString("id")
+                if (extensionId.isBlank() || extensionId.contains('/') || extensionId.contains('\\')) {
+                    return null
+                }
                 val deps = mutableListOf<String>()
                 json.optJSONArray("maven_dependencies")?.let {
                     for (i in 0 until it.length()) deps.add(it.getString(i))
@@ -164,7 +168,7 @@ data class ExtensionManifest(
                 }
 
                 ExtensionManifest(
-                    id = json.optString("id"),
+                    id = extensionId,
                     name = json.optString("name", "Unknown Extension"),
                     color = json.optString("color", "#FF5722"),
                     icon = json.optString("icon", "icon.png"),
