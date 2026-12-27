@@ -84,7 +84,7 @@ public class PluginExecutor {
                 if (!org.catrobat.catroid.ide.SdkManager.INSTANCE.isPlatformInstalled(context, targetApi)) {
                     Log.w(TAG, "android.jar for API " + targetApi + " is missing. Downloading...");
                     boolean downloadSuccess = org.catrobat.catroid.ide.SdkManager.INSTANCE.downloadPlatform(
-                            context, targetApi, (statusText, downloadStatus) -> kotlin.Unit.INSTANCE
+                            context, targetApi, () -> false, (statusText, downloadStatus) -> kotlin.Unit.INSTANCE
                     );
                     if (!downloadSuccess) return;
                 }
