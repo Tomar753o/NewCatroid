@@ -24,16 +24,22 @@ object SdkManager {
     fun isPlatformInstalled(context: Context, apiLevel: Int): Boolean =
         isValidAndroidJar(IdeSettings.getAndroidJar(context, apiLevel))
 
-    fun downloadPlatform(context: Context, apiLevel: Int, onProgress: (String, DownloadStatus) -> Unit): Boolean {
+    fun downloadPlatform(
+        context: Context,
+        apiLevel: Int,
+        shouldCancel: () -> Boolean = { false },
+        onProgress: (String, DownloadStatus) -> Unit
+    ): Boolean {
         val lock = downloadLocks.getOrPut(apiLevel) { Any() }
         return synchronized(lock) {
-            downloadPlatformLocked(context, apiLevel, onProgress)
+            downloadPlatformLocked(context, apiLevel, shouldCancel, onProgress)
         }
     }
 
     private fun downloadPlatformLocked(
         context: Context,
         apiLevel: Int,
+        shouldCancel: () -> Boolean,
         onProgress: (String, DownloadStatus) -> Unit
     ): Boolean {
         var tempFile: File? = null
@@ -45,6 +51,9 @@ object SdkManager {
             if (isPlatformInstalled(context, apiLevel)) {
                 onProgress(context.getString(R.string.sdk_install_done), DownloadStatus.Success)
                 return true
+            }
+            if (shouldCancel()) {
+                return false
             }
             if (targetDir.exists() && !targetDir.deleteRecursively()) {
                 throw IOException("Could not remove incomplete Android SDK API $apiLevel")

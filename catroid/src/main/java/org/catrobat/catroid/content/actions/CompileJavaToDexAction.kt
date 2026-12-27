@@ -108,7 +108,11 @@ class CompileJavaToDexAction : Action() {
                 if (!SdkManager.isPlatformInstalled(context, targetApi)) {
                     if (!isGenerationActive(generation)) return@thread
                     var sdkError: String? = null
-                    val installed = SdkManager.downloadPlatform(context, targetApi) { _, status ->
+                    val installed = SdkManager.downloadPlatform(
+                        context,
+                        targetApi,
+                        shouldCancel = { !isGenerationActive(generation) }
+                    ) { _, status ->
                         if (status is DownloadStatus.Error) sdkError = status.message
                     }
                     if (!installed || !SdkManager.isPlatformInstalled(context, targetApi)) {

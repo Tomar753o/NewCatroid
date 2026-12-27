@@ -84,7 +84,13 @@ object ExtensionPacker {
             if (!manifestFile.exists()) return Pair(null, false)
 
             val manifest = ExtensionManifest.loadFromFile(manifestFile) ?: return Pair(null, false)
-            val destFolder = File(projectDir, "extensions/${manifest.id}")
+            val extensionsCanonical = File(projectDir, "extensions").canonicalFile
+            val destFolder = File(extensionsCanonical, manifest.id).canonicalFile
+            if (destFolder == extensionsCanonical ||
+                !destFolder.path.startsWith(extensionsCanonical.path + File.separator)
+            ) {
+                return Pair(null, false)
+            }
             destFolder.mkdirs()
 
             synchronized(ExtensionCompiler.publicationLockFor(destFolder)) {
